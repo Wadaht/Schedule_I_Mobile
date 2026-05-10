@@ -1,0 +1,1633 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Schedule I — Mobile</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0b1410" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Schedule I" />
+<meta name="mobile-web-app-capable" content="yes" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="icon.svg" />
+<link rel="icon" href="icon.svg" type="image/svg+xml" />
+<style>
+  :root {
+    --bg-0:#070b09;
+    --bg-1:#0f1714;
+    --bg-2:#1a2620;
+    --bg-3:#23332b;
+    --line:#2c4036;
+    --text:#e8f3ec;
+    --muted:#8aa39a;
+    --accent:#5be17a;
+    --accent-2:#4cc4ff;
+    --warn:#ffb84a;
+    --bad:#ff6b6b;
+    --gold:#f5d76e;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bot: env(safe-area-inset-bottom, 0px);
+    --safe-l: env(safe-area-inset-left, 0px);
+    --safe-r: env(safe-area-inset-right, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin:0; padding:0; height:100%; width:100%;
+    background:var(--bg-0); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
+    font-size:16px;
+    overflow:hidden;
+    overscroll-behavior:none;
+    -webkit-user-select:none; user-select:none;
+    touch-action: manipulation;
+  }
+  button { font: inherit; color: inherit; }
+  #app {
+    position:fixed; inset:0;
+    display:flex; flex-direction:column;
+    padding-top: var(--safe-top);
+    padding-left: var(--safe-l);
+    padding-right: var(--safe-r);
+    padding-bottom: var(--safe-bot);
+    background:
+      radial-gradient(ellipse at 20% 0%, #15241c 0%, transparent 60%),
+      radial-gradient(ellipse at 100% 100%, #102025 0%, transparent 60%),
+      var(--bg-0);
+  }
+
+  /* HUD */
+  .hud {
+    flex:0 0 auto;
+    display:grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap:8px;
+    padding:10px 12px 8px;
+    border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg, rgba(0,0,0,.35), transparent);
+  }
+  .hud .pill {
+    display:flex; align-items:center; gap:6px;
+    background:var(--bg-2);
+    border:1px solid var(--line);
+    border-radius:999px;
+    padding:6px 10px;
+    font-size:13px;
+    line-height:1;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .hud .pill .label { color:var(--muted); font-size:11px; }
+  .hud .pill .v { font-weight:700; }
+  .hud .left, .hud .right { display:flex; gap:6px; align-items:center; }
+  .hud .right { justify-content:flex-end; }
+  .hud .center {
+    display:flex; flex-direction:column; align-items:center;
+    font-size:12px; color:var(--muted);
+  }
+  .hud .center .day { font-weight:700; color:var(--text); font-size:14px; }
+  .heat-bar {
+    width:64px; height:6px; background:#2a1414;
+    border-radius:4px; overflow:hidden; margin-left:4px;
+  }
+  .heat-bar > i {
+    display:block; height:100%;
+    background:linear-gradient(90deg,#ffb84a,#ff6b6b);
+    transition:width .25s ease;
+  }
+
+  /* Views */
+  .views {
+    flex:1 1 auto;
+    position:relative;
+    overflow:hidden;
+  }
+  .view {
+    position:absolute; inset:0;
+    overflow-y:auto;
+    -webkit-overflow-scrolling: touch;
+    padding:12px 12px 16px;
+    display:none;
+    scrollbar-width:none;
+  }
+  .view::-webkit-scrollbar { display:none; }
+  .view.active { display:block; }
+
+  h2.section {
+    margin: 8px 0 8px;
+    font-size:13px;
+    font-weight:600;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+  .row { display:flex; gap:8px; align-items:center; }
+  .grid {
+    display:grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap:10px;
+  }
+  .card {
+    background:var(--bg-1);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:12px;
+  }
+  .card.hi { border-color:#3a5a48; box-shadow:0 0 0 1px rgba(91,225,122,.12) inset; }
+  .card .title { font-weight:700; font-size:15px; }
+  .card .sub { color:var(--muted); font-size:12px; margin-top:2px; }
+  .card .desc { font-size:13px; margin-top:8px; color:#cfe2d6; }
+
+  .btn {
+    appearance:none; border:1px solid var(--line);
+    background:var(--bg-2); color:var(--text);
+    padding:10px 12px;
+    border-radius:10px;
+    font-weight:600; font-size:14px;
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    min-height:40px;
+    transition:transform .05s ease, background .15s ease, border-color .15s ease;
+    cursor:pointer;
+  }
+  .btn:active { transform:scale(.97); }
+  .btn.primary { background:linear-gradient(180deg,#2a6f3e,#1c5230); border-color:#3c8a52; }
+  .btn.primary:disabled { background:#1c2a22; border-color:#2c4036; color:#7a9388; }
+  .btn.warn { background:#5a3a18; border-color:#8a5a22; }
+  .btn.bad { background:#5a1f1f; border-color:#a23030; }
+  .btn.ghost { background:transparent; }
+  .btn.full { width:100%; }
+  .btn.sm { padding:6px 10px; min-height:32px; font-size:13px; border-radius:8px; }
+  .btn:disabled { opacity:.55; cursor:not-allowed; }
+
+  /* Tabs */
+  .tabs {
+    flex:0 0 auto;
+    display:grid;
+    grid-template-columns: repeat(5, 1fr);
+    border-top:1px solid var(--line);
+    background:linear-gradient(0deg, rgba(0,0,0,.45), transparent);
+    padding-bottom: max(var(--safe-bot), 4px);
+  }
+  .tab {
+    appearance:none; background:none; border:0; color:var(--muted);
+    padding:10px 4px 8px;
+    display:flex; flex-direction:column; align-items:center; gap:2px;
+    font-size:11px; font-weight:600;
+    cursor:pointer;
+  }
+  .tab .ic { font-size:20px; line-height:1; }
+  .tab.active { color:var(--accent); }
+  .tab:active { background:rgba(255,255,255,.04); }
+
+  /* Plant slots */
+  .plots {
+    display:grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px,1fr));
+    gap:10px;
+  }
+  .plot {
+    aspect-ratio: 1 / 1;
+    background:radial-gradient(circle at 50% 70%, #283c2e 0%, #15201a 70%);
+    border:1px solid var(--line);
+    border-radius:14px;
+    position:relative;
+    overflow:hidden;
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+  }
+  .plot.empty { background:repeating-linear-gradient(45deg,#0f1714 0 8px,#121b16 8px 16px); }
+  .plant {
+    font-size:42px;
+    transform-origin:bottom;
+    transition: transform .4s ease, filter .4s ease;
+    filter:drop-shadow(0 4px 6px rgba(0,0,0,.5));
+  }
+  .plot .name { position:absolute; top:6px; left:8px; font-size:11px; color:var(--muted); }
+  .plot .progress {
+    position:absolute; left:8px; right:8px; bottom:8px;
+    height:6px; background:#0a1410; border-radius:6px; overflow:hidden;
+    border:1px solid #1c2a22;
+  }
+  .plot .progress > i {
+    display:block; height:100%;
+    background:linear-gradient(90deg,#3c7a4e,#5be17a);
+  }
+  .plot.ready { box-shadow:inset 0 0 0 2px var(--accent); }
+  .plot.ready .plant { animation: bob 2s ease-in-out infinite; }
+  @keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-3px)} }
+
+  /* Mix lab */
+  .mix-stage {
+    background:var(--bg-1);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:12px;
+    margin-bottom:10px;
+  }
+  .effects {
+    display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;
+  }
+  .chip {
+    background:#143824; color:#bff5cf;
+    border:1px solid #2c5d3d;
+    padding:4px 8px; border-radius:999px;
+    font-size:12px; font-weight:600;
+  }
+  .chip.mut { background:#3a2a16; color:#ffd394; border-color:#7a5a2c; }
+  .chip.cust { background:#15303a; color:#bfe9ff; border-color:#2c5d7a; }
+  .chip.req { background:#403018; border-color:#a06a30; color:#ffd394; }
+  .chip.met { background:#143824; border-color:#2c5d3d; color:#bff5cf; }
+
+  .additives {
+    display:grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px,1fr));
+    gap:8px;
+    margin-top:8px;
+  }
+  .add-btn {
+    background:var(--bg-2); border:1px solid var(--line);
+    border-radius:10px;
+    padding:8px 6px;
+    text-align:center;
+    font-size:12px; font-weight:600;
+    cursor:pointer;
+    display:flex; flex-direction:column; gap:2px;
+    color:var(--text);
+  }
+  .add-btn .em { font-size:18px; }
+  .add-btn .price { color:var(--muted); font-size:11px; font-weight:500; }
+  .add-btn:disabled { opacity:.4; }
+  .add-btn:active { background:var(--bg-3); }
+
+  /* Customers */
+  .customer {
+    display:flex; gap:10px; align-items:flex-start;
+    background:var(--bg-1); border:1px solid var(--line);
+    border-radius:14px; padding:12px;
+    margin-bottom:8px;
+  }
+  .customer .avatar {
+    width:40px; height:40px; border-radius:50%;
+    background:linear-gradient(135deg,#2c5d3d,#143824);
+    display:flex; align-items:center; justify-content:center;
+    font-size:22px; flex:0 0 auto;
+  }
+  .customer .body { flex:1 1 auto; min-width:0; }
+  .customer .name { font-weight:700; font-size:14px; }
+  .customer .quote { color:var(--muted); font-size:12px; margin-top:2px; font-style:italic; }
+  .customer .actions { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+
+  /* Toasts */
+  #toasts {
+    position:fixed; left:0; right:0; top: calc(var(--safe-top) + 56px);
+    display:flex; flex-direction:column; align-items:center; gap:6px;
+    pointer-events:none;
+    z-index: 50;
+  }
+  .toast {
+    background:rgba(20,30,24,.95);
+    border:1px solid var(--line);
+    color:var(--text);
+    padding:8px 12px;
+    border-radius:999px;
+    font-size:13px; font-weight:600;
+    box-shadow:0 6px 16px rgba(0,0,0,.4);
+    animation: tIn .25s ease, tOut .25s ease 1.6s forwards;
+    max-width:90%;
+  }
+  .toast.good { color:#bff5cf; border-color:#2c5d3d; }
+  .toast.bad { color:#ffc6c6; border-color:#a23030; }
+  .toast.warn { color:#ffd394; border-color:#a06a30; }
+  @keyframes tIn { from{opacity:0; transform:translateY(-6px)} to{opacity:1; transform:none} }
+  @keyframes tOut { to {opacity:0; transform:translateY(-6px)} }
+
+  /* Modals */
+  .modal-bg {
+    position:fixed; inset:0; background:rgba(0,0,0,.65);
+    display:none; align-items:center; justify-content:center;
+    z-index: 100; padding:16px;
+    padding-top: calc(var(--safe-top) + 16px);
+    padding-bottom: calc(var(--safe-bot) + 16px);
+  }
+  .modal-bg.show { display:flex; }
+  .modal {
+    background:var(--bg-1);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:16px;
+    width:100%;
+    max-width:420px;
+    max-height:100%;
+    overflow-y:auto;
+  }
+  .modal h3 { margin:0 0 8px; font-size:18px; }
+  .modal .sub { color:var(--muted); font-size:13px; margin-bottom:12px; }
+  .modal .actions { display:flex; gap:8px; margin-top:12px; }
+
+  /* Stats */
+  .stat-grid {
+    display:grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap:8px;
+  }
+  .stat {
+    background:var(--bg-1);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:10px;
+  }
+  .stat .l { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.06em; }
+  .stat .v { font-size:18px; font-weight:700; margin-top:2px; }
+
+  .small { font-size:12px; color:var(--muted); }
+  .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  .empty-msg {
+    text-align:center; color:var(--muted);
+    padding:24px 12px; font-size:13px;
+  }
+  .nowrap { white-space:nowrap; }
+  .right { text-align:right; }
+  .gap { height:8px; }
+
+  /* Splash / start screen */
+  .splash {
+    position:fixed; inset:0;
+    background:
+      radial-gradient(ellipse at 50% 30%, rgba(91,225,122,.12), transparent 60%),
+      var(--bg-0);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:32px;
+    z-index: 200;
+    text-align:center;
+    padding-top: calc(var(--safe-top) + 32px);
+    padding-bottom: calc(var(--safe-bot) + 32px);
+  }
+  .splash h1 {
+    font-size:42px; margin:0; letter-spacing:.05em;
+    background:linear-gradient(180deg,#bff5cf,#5be17a);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    text-shadow:0 4px 24px rgba(91,225,122,.25);
+  }
+  .splash .tag { color:var(--muted); margin:6px 0 28px; font-size:14px; max-width:320px; }
+  .splash .actions { display:flex; flex-direction:column; gap:8px; width:100%; max-width:280px; }
+  .splash .legal { color:#5d736a; font-size:11px; margin-top:24px; max-width:300px; line-height:1.4; }
+  .hidden { display:none !important; }
+
+</style>
+</head>
+<body>
+
+<!-- Splash -->
+<div id="splash" class="splash">
+  <h1>SCHEDULE&nbsp;I</h1>
+  <div class="tag">A pocket-sized hustle sim. Grow, mix, deal — and don't get caught.</div>
+  <div class="actions">
+    <button class="btn primary full" id="btnNew">New Game</button>
+    <button class="btn full" id="btnContinue">Continue</button>
+    <button class="btn ghost full" id="btnHowTo">How to Play</button>
+  </div>
+  <div class="legal">Parody / fictional simulation. No real substances. For entertainment only.</div>
+</div>
+
+<!-- Main app -->
+<div id="app" class="hidden">
+
+  <header class="hud">
+    <div class="left">
+      <div class="pill"><span class="label">$</span><span class="v" id="hudCash">0</span></div>
+      <div class="pill"><span class="label">REP</span><span class="v" id="hudRep">0</span></div>
+    </div>
+    <div class="center">
+      <div class="day"><span id="hudDay">Day 1</span></div>
+      <div class="small mono" id="hudTime">08:00</div>
+    </div>
+    <div class="right">
+      <div class="pill" title="Heat — too high triggers a raid">
+        <span class="label">HEAT</span>
+        <div class="heat-bar"><i id="hudHeat" style="width:0%"></i></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="views">
+    <!-- GROW -->
+    <section class="view active" id="view-grow">
+      <h2 class="section">Grow Operation</h2>
+      <div class="plots" id="plots"></div>
+
+      <div class="gap"></div>
+      <h2 class="section">Plant a Seed</h2>
+      <div class="grid" id="seedShop"></div>
+
+      <div class="gap"></div>
+      <h2 class="section">Cure / Bag</h2>
+      <div class="card" id="curePanel">
+        <div class="small">Harvested buds need to be bagged before sale or mixing.</div>
+        <div id="rawList" style="margin-top:8px;"></div>
+      </div>
+    </section>
+
+    <!-- LAB -->
+    <section class="view" id="view-lab">
+      <h2 class="section">Mixing Lab</h2>
+      <div class="mix-stage" id="mixStage">
+        <div class="row" style="justify-content:space-between; align-items:flex-start;">
+          <div>
+            <div class="title" id="mixTitle">Pick a base</div>
+            <div class="small" id="mixSub">Select bagged product to start mixing.</div>
+          </div>
+          <div class="right">
+            <div class="small">Value</div>
+            <div class="title" id="mixValue">$0</div>
+          </div>
+        </div>
+        <div class="effects" id="mixEffects"></div>
+        <div class="row" style="margin-top:10px; gap:6px;">
+          <button class="btn sm" id="btnUndoAdd" disabled>Undo Last</button>
+          <button class="btn sm" id="btnClearMix" disabled>Clear</button>
+          <button class="btn sm primary" id="btnFinishMix" disabled>Finalize</button>
+        </div>
+      </div>
+
+      <h2 class="section">Base Product</h2>
+      <div class="grid" id="baseList"></div>
+
+      <h2 class="section">Additives</h2>
+      <div class="additives" id="addList"></div>
+
+      <div class="gap"></div>
+      <h2 class="section">Stash (Ready to Sell)</h2>
+      <div id="stashList"></div>
+    </section>
+
+    <!-- DEALS -->
+    <section class="view" id="view-deals">
+      <h2 class="section">Customers Nearby</h2>
+      <div id="customersList"></div>
+      <div class="gap"></div>
+      <button class="btn full" id="btnHustle">Hit the Block (find buyer)</button>
+      <div class="small" style="margin-top:8px;">Each hustle ticks the clock and may attract heat.</div>
+    </section>
+
+    <!-- SHOP -->
+    <section class="view" id="view-shop">
+      <h2 class="section">Upgrades</h2>
+      <div class="grid" id="upgradesList"></div>
+
+      <h2 class="section">Unlock Strains</h2>
+      <div class="grid" id="strainShop"></div>
+
+      <h2 class="section">Crew</h2>
+      <div class="grid" id="crewList"></div>
+    </section>
+
+    <!-- STATS -->
+    <section class="view" id="view-stats">
+      <h2 class="section">Empire</h2>
+      <div class="stat-grid" id="statsGrid"></div>
+
+      <div class="gap"></div>
+      <h2 class="section">Save</h2>
+      <div class="row" style="gap:8px; flex-wrap:wrap;">
+        <button class="btn sm" id="btnSaveNow">Save Now</button>
+        <button class="btn sm warn" id="btnSleep">Sleep Until Morning</button>
+        <button class="btn sm bad" id="btnReset">Reset Game</button>
+      </div>
+      <div class="small" style="margin-top:10px;">
+        Saves automatically to this device. Add to Home Screen for full-screen play.
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-tab="grow"><span class="ic">🌱</span>Grow</button>
+    <button class="tab" data-tab="lab"><span class="ic">⚗️</span>Lab</button>
+    <button class="tab" data-tab="deals"><span class="ic">🤝</span>Deals</button>
+    <button class="tab" data-tab="shop"><span class="ic">🛒</span>Shop</button>
+    <button class="tab" data-tab="stats"><span class="ic">📊</span>Stats</button>
+  </nav>
+</div>
+
+<div id="toasts"></div>
+
+<!-- Modal -->
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <h3 id="modalTitle">Title</h3>
+    <div class="sub" id="modalBody">Body</div>
+    <div id="modalExtra"></div>
+    <div class="actions" id="modalActions"></div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+ * Schedule I — Mobile (single-file game)
+ * Tap-friendly economy / mixing / dealing sim.
+ * ========================================================= */
+
+const SAVE_KEY = "schedule_i_mobile_save_v1";
+
+/* ---------- Static data ---------- */
+
+const STRAINS = {
+  ogkush:     { id:"ogkush",     name:"OG Kush",      emoji:"🌿", seedCost:10,  growSec:60,  baseValue:35, baseEffect:"calming",   unlocked:true  },
+  sourdiesel: { id:"sourdiesel", name:"Sour Diesel",  emoji:"🍋", seedCost:35,  growSec:90,  baseValue:50, baseEffect:"energizing",unlocked:false, unlockCost:300 },
+  greencrack: { id:"greencrack", name:"Green Crack",  emoji:"💚", seedCost:75,  growSec:120, baseValue:75, baseEffect:"athletic",  unlocked:false, unlockCost:900 },
+};
+
+const EFFECTS = {
+  calming:        { name:"Calming",         mult:1.10, color:"#7ad3a3" },
+  energizing:     { name:"Energizing",      mult:1.10, color:"#f6c768" },
+  athletic:       { name:"Athletic",        mult:1.32, color:"#7ddcff" },
+  sedating:       { name:"Sedating",        mult:1.26, color:"#aa9bff" },
+  sneaky:         { name:"Sneaky",          mult:1.24, color:"#a0a4b3" },
+  spicy:          { name:"Spicy",           mult:1.65, color:"#ff8d6b" },
+  toxic:          { name:"Toxic",           mult:1.00, color:"#7a8a55" },
+  foggy:          { name:"Foggy",           mult:1.36, color:"#bfd1d7" },
+  tropic:         { name:"Tropic Thunder",  mult:1.46, color:"#7ddcff" },
+  balding:        { name:"Balding",         mult:1.30, color:"#d8b27e" },
+  caloriedense:   { name:"Calorie-Dense",   mult:1.28, color:"#f5d76e" },
+  slippery:       { name:"Slippery",        mult:1.34, color:"#a4d2ff" },
+  bright:         { name:"Bright-Eyed",     mult:1.40, color:"#ffe487" },
+  jennerising:    { name:"Jennerising",     mult:1.42, color:"#ff9bd9" },
+  thoughtful:     { name:"Thought-Provok.", mult:1.44, color:"#caaaff" },
+  longface:       { name:"Long Faced",      mult:1.52, color:"#cfe2d6" },
+  ginger:         { name:"Gingeritis",      mult:1.20, color:"#ffaa66" },
+  zombifying:     { name:"Zombifying",      mult:1.58, color:"#86b785" },
+};
+
+const ADDITIVES = {
+  cuke:        { id:"cuke",        name:"Cuke",         emoji:"🥒", cost:2,  add:"energizing"   },
+  banana:      { id:"banana",      name:"Banana",       emoji:"🍌", cost:2,  add:"ginger"       },
+  paracetamol: { id:"paracetamol", name:"Paracetamol",  emoji:"💊", cost:3,  add:"sneaky"       },
+  donut:       { id:"donut",       name:"Donut",        emoji:"🍩", cost:3,  add:"caloriedense" },
+  viagor:      { id:"viagor",      name:"Viagor",       emoji:"💉", cost:4,  add:"tropic"       },
+  mouthwash:   { id:"mouthwash",   name:"Mouth Wash",   emoji:"🦷", cost:4,  add:"balding"      },
+  flumed:      { id:"flumed",      name:"Flu Medicine", emoji:"🤧", cost:5,  add:"sedating"     },
+  gasoline:    { id:"gasoline",    name:"Gasoline",     emoji:"⛽", cost:5,  add:"toxic"        },
+  energy:      { id:"energy",      name:"Energy Drink", emoji:"⚡", cost:6,  add:"athletic"     },
+  motoroil:    { id:"motoroil",    name:"Motor Oil",    emoji:"🛢️", cost:6,  add:"slippery"     },
+  megabean:    { id:"megabean",    name:"Mega Bean",    emoji:"🫘", cost:7,  add:"foggy"        },
+  chili:       { id:"chili",       name:"Chili",        emoji:"🌶️", cost:7,  add:"spicy"        },
+  battery:     { id:"battery",     name:"Battery",      emoji:"🔋", cost:8,  add:"bright"       },
+  iodine:      { id:"iodine",      name:"Iodine",       emoji:"🧪", cost:8,  add:"jennerising"  },
+  addy:        { id:"addy",        name:"Addy",         emoji:"💊", cost:9,  add:"thoughtful"   },
+  horse:       { id:"horse",       name:"Mystery Vial", emoji:"🧫", cost:9,  add:"longface"     },
+};
+
+const UPGRADES = {
+  pots:    { id:"pots",    name:"More Pots",      desc:"+1 plant slot",            base:80,  mult:1.85, max:12, get:s=>s.upg.pots, apply:s=>s.upg.pots++ },
+  speed:   { id:"speed",   name:"Hydroponics",    desc:"-15% grow time",           base:150, mult:1.9,  max:6,  get:s=>s.upg.speed, apply:s=>s.upg.speed++ },
+  yield:   { id:"yield",   name:"Better Soil",    desc:"+1 bud per harvest",       base:120, mult:1.85, max:5,  get:s=>s.upg.yield, apply:s=>s.upg.yield++ },
+  storage: { id:"storage", name:"Bigger Stash",   desc:"+25 storage cap",          base:90,  mult:1.7,  max:8,  get:s=>s.upg.storage, apply:s=>s.upg.storage++ },
+  street:  { id:"street",  name:"Street Cred",    desc:"+10% sale price",          base:200, mult:1.95, max:5,  get:s=>s.upg.street, apply:s=>s.upg.street++ },
+  cool:    { id:"cool",    name:"Burner Phone",   desc:"-15% heat per sale",       base:160, mult:1.95, max:4,  get:s=>s.upg.cool, apply:s=>s.upg.cool++ },
+};
+
+const CREW = {
+  grower:  { id:"grower",  name:"Grower",   emoji:"👩‍🌾", desc:"Replants empty pots automatically.",        cost:400, max:3 },
+  chemist: { id:"chemist", name:"Chemist",  emoji:"👨‍🔬", desc:"Auto-bags harvested raw buds.",             cost:300, max:2 },
+  dealer:  { id:"dealer",  name:"Runner",   emoji:"🏃",   desc:"Brings extra customers per day.",          cost:600, max:3 },
+};
+
+const CUST_NAMES = ["Marco","Trish","Beck","Joyce","Donna","Mick","Greg","Lila","Ramon","Dee","Kai","Jules","Pam","Otis","Sasha","Nina","Cole"];
+const CUST_QUOTES = {
+  energizing:"Need to pull an all-nighter, fam.",
+  calming:   "Just wanna chill, you got something mellow?",
+  athletic:  "Pre-workout something something?",
+  sedating:  "Insomnia killing me. Knock me out.",
+  sneaky:    "Something… discreet. You feel me?",
+  spicy:     "Got anything with a kick?",
+  foggy:     "I wanna get lost out there.",
+  tropic:    "Beach vibes only.",
+  caloriedense:"Munchies guaranteed?",
+  bright:    "Something to wake me UP up.",
+  jennerising:"Make me feel pretty.",
+  thoughtful:"I wanna think big thoughts.",
+  longface:  "Don't ask. Just give me the weird stuff.",
+  ginger:    "Something warm and tingly.",
+  balding:   "I'll try anything once.",
+  slippery:  "Slipperier the better.",
+  toxic:     "Something gnarly. I can handle it.",
+};
+
+/* ---------- State ---------- */
+
+let state = freshState();
+let tickHandle = null;
+let currentMix = null; // {baseStrain, qty, effects:Set, addsApplied:[ids], baseValue}
+
+function freshState() {
+  return {
+    cash: 100,
+    rep: 0,
+    day: 1,
+    minutes: 8 * 60, // start at 08:00
+    heat: 0,
+    plots: [
+      { strain:null, planted:0, doneAt:0, harvested:false },
+      { strain:null, planted:0, doneAt:0, harvested:false },
+      { strain:null, planted:0, doneAt:0, harvested:false },
+    ],
+    raw: { ogkush:0, sourdiesel:0, greencrack:0 },
+    seeds: { ogkush:3, sourdiesel:0, greencrack:0 },
+    additives: Object.fromEntries(Object.keys(ADDITIVES).map(k=>[k,0])),
+    stash: [], // {id, name, baseStrain, effects:[ids], qty, value}
+    upg: { pots:3, speed:0, yield:0, storage:0, street:0, cool:0 },
+    crew: { grower:0, chemist:0, dealer:0 },
+    unlocked: { ogkush:true, sourdiesel:false, greencrack:false },
+    customers: [],
+    stats: { sold:0, earned:0, raids:0, harvested:0, mixed:0 },
+    lastTick: Date.now(),
+    lastDay: 1,
+  };
+}
+
+/* ---------- Save / load ---------- */
+
+function save() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch(e){}
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return false;
+    const s = JSON.parse(raw);
+    // Merge with fresh in case of new fields
+    state = Object.assign(freshState(), s);
+    state.upg = Object.assign(freshState().upg, s.upg||{});
+    state.crew = Object.assign(freshState().crew, s.crew||{});
+    state.unlocked = Object.assign(freshState().unlocked, s.unlocked||{});
+    state.additives = Object.assign(freshState().additives, s.additives||{});
+    state.raw = Object.assign(freshState().raw, s.raw||{});
+    state.seeds = Object.assign(freshState().seeds, s.seeds||{});
+    state.stats = Object.assign(freshState().stats, s.stats||{});
+    return true;
+  } catch(e){ return false; }
+}
+
+/* ---------- Helpers ---------- */
+
+const $ = sel => document.querySelector(sel);
+const $$ = sel => Array.from(document.querySelectorAll(sel));
+
+function fmt$(n) { return "$"+Math.floor(n).toLocaleString(); }
+function pad2(n){ return String(n).padStart(2,"0"); }
+function timeStr(){
+  const h = Math.floor(state.minutes/60) % 24;
+  const m = Math.floor(state.minutes%60);
+  return pad2(h)+":"+pad2(m);
+}
+function storageCap() { return 50 + state.upg.storage*25; }
+function stashCount(){ return state.stash.reduce((a,b)=>a+b.qty,0); }
+function rawCount(){ return Object.values(state.raw).reduce((a,b)=>a+b,0); }
+function bagCount(){ return rawCount() + stashCount(); }
+function priceMult(){ return 1 + state.upg.street*0.10; }
+function heatMult(){ return Math.max(0.1, 1 - state.upg.cool*0.15); }
+function growMult(){ return Math.max(0.4, 1 - state.upg.speed*0.15); }
+function harvestYield(){ return 2 + state.upg.yield; }
+
+function toast(msg, type="") {
+  const el = document.createElement("div");
+  el.className = "toast " + type;
+  el.textContent = msg;
+  $("#toasts").appendChild(el);
+  setTimeout(()=>el.remove(), 1900);
+}
+
+function modal({title, body, extraHTML="", actions}) {
+  $("#modalTitle").textContent = title;
+  $("#modalBody").textContent = body || "";
+  $("#modalExtra").innerHTML = extraHTML;
+  const ac = $("#modalActions");
+  ac.innerHTML = "";
+  (actions||[]).forEach(a=>{
+    const b = document.createElement("button");
+    b.className = "btn " + (a.cls||"");
+    b.textContent = a.label;
+    b.onclick = ()=>{ try{a.onClick&&a.onClick();}finally{ closeModal(); } };
+    ac.appendChild(b);
+  });
+  $("#modal").classList.add("show");
+}
+function closeModal(){ $("#modal").classList.remove("show"); }
+
+/* ---------- Time / tick ---------- */
+
+const REAL_MS_PER_GAME_MIN = 1000; // 1 real sec = 1 game min  -> 24min real day. Adjust below.
+// Actually tune: 1 real sec = 2 game min -> 12 min real day. Plants are 60-120 game-sec; we use real seconds for grow.
+
+function tick() {
+  const now = Date.now();
+  const dt = (now - state.lastTick)/1000;
+  state.lastTick = now;
+
+  // advance time: 1 real second = 1 game minute
+  state.minutes += dt;
+
+  // Day rollover
+  while (state.minutes >= 24*60) {
+    state.minutes -= 24*60;
+    state.day++;
+    onNewDay();
+  }
+
+  // Plant growth
+  for (const p of state.plots) {
+    if (p.strain && !p.harvested && now >= p.doneAt) {
+      // ready
+    }
+  }
+  // Auto-bag (chemist)
+  if (state.crew.chemist > 0 && rawCount() > 0) {
+    autoBagSome(state.crew.chemist);
+  }
+  // Auto-replant (grower)
+  if (state.crew.grower > 0) {
+    autoReplant(state.crew.grower);
+  }
+
+  // Heat decay
+  if (state.heat > 0) state.heat = Math.max(0, state.heat - dt*0.05);
+
+  // Customers spawn (random over time)
+  maybeSpawnCustomer(dt);
+
+  renderHud();
+  // Light renders (don't redraw whole game every tick — only HUD + plots)
+  renderPlots();
+}
+
+function onNewDay() {
+  // Apply daily heat decay
+  state.heat = Math.max(0, state.heat - 8);
+  // Customers refresh queue partially
+  state.customers = state.customers.slice(0, 2);
+  // Runners attract bonus customers
+  for (let i=0; i<state.crew.dealer; i++) {
+    spawnCustomer();
+  }
+  toast("Day "+state.day+" — fresh streets.", "good");
+  // Random raid check
+  if (state.heat >= 90 && Math.random() < 0.5) raid();
+  save();
+}
+
+function maybeSpawnCustomer(dt) {
+  // expected ~1 customer per 2 game-min when low pop.
+  const rate = state.customers.length < 6 ? 0.012 : 0.003;
+  if (Math.random() < rate * dt * 60) spawnCustomer();
+}
+
+/* ---------- Raid ---------- */
+
+function raid() {
+  state.stats.raids++;
+  // Lose some stash and cash
+  const cashLoss = Math.floor(state.cash * 0.3);
+  const stashLoss = Math.floor(state.stash.reduce((a,b)=>a+b.qty,0) * 0.5);
+  state.cash -= cashLoss;
+  let toRemove = stashLoss;
+  for (const item of state.stash) {
+    if (toRemove<=0) break;
+    const t = Math.min(toRemove, item.qty);
+    item.qty -= t; toRemove -= t;
+  }
+  state.stash = state.stash.filter(x=>x.qty>0);
+  state.heat = 20;
+  modal({
+    title:"🚨 Police Raid!",
+    body:`The cops kicked the door in. You lost ${fmt$(cashLoss)} and ${stashLoss} bags.`,
+    actions:[{label:"Lay low", cls:"primary"}],
+  });
+  renderAll();
+  save();
+}
+
+/* ---------- Plant flow ---------- */
+
+function plantSeed(strainId, plotIdx) {
+  const strain = STRAINS[strainId];
+  if (!state.unlocked[strainId]) return toast("Locked","bad");
+  if (state.seeds[strainId] <= 0) {
+    // try to buy one
+    if (state.cash < strain.seedCost) return toast("No seeds, no cash.","bad");
+    state.cash -= strain.seedCost;
+    state.seeds[strainId] = (state.seeds[strainId]||0) + 1;
+  }
+  const plot = state.plots[plotIdx];
+  if (!plot || plot.strain) return;
+  state.seeds[strainId]--;
+  const dur = strain.growSec * 1000 * growMult();
+  plot.strain = strainId;
+  plot.planted = Date.now();
+  plot.doneAt = Date.now() + dur;
+  plot.harvested = false;
+  toast("Planted "+strain.name,"good");
+  renderAll();
+  save();
+}
+
+function harvestPlot(plotIdx) {
+  const plot = state.plots[plotIdx];
+  if (!plot || !plot.strain) return;
+  if (Date.now() < plot.doneAt) return toast("Not ready yet.","warn");
+  const y = harvestYield();
+  state.raw[plot.strain] += y;
+  state.stats.harvested += y;
+  toast("+"+y+" "+STRAINS[plot.strain].name,"good");
+  plot.strain = null; plot.planted=0; plot.doneAt=0; plot.harvested=false;
+  renderAll();
+  save();
+}
+
+function autoReplant(n) {
+  // Plant cheapest unlocked strain we have seeds for, in empty plots, up to n actions
+  for (const plot of state.plots) {
+    if (n<=0) break;
+    if (plot.strain) continue;
+    const candidates = Object.values(STRAINS).filter(s=>state.unlocked[s.id] && state.seeds[s.id]>0);
+    if (candidates.length===0) continue;
+    candidates.sort((a,b)=>a.seedCost-b.seedCost);
+    const s = candidates[0];
+    state.seeds[s.id]--;
+    plot.strain = s.id;
+    plot.planted = Date.now();
+    plot.doneAt = Date.now() + s.growSec*1000*growMult();
+    plot.harvested = false;
+    n--;
+  }
+}
+
+function autoBagSome(n) {
+  // Convert raw to single-effect base bags up to capacity
+  for (const sid of Object.keys(state.raw)) {
+    while (n>0 && state.raw[sid] > 0 && bagCount() < storageCap()) {
+      bagOne(sid, /*silent*/true);
+      n--;
+    }
+  }
+}
+
+function bagOne(strainId, silent) {
+  if (state.raw[strainId] <= 0) return false;
+  if (bagCount() >= storageCap()) {
+    if (!silent) toast("Storage full","bad");
+    return false;
+  }
+  state.raw[strainId]--;
+  // Add to stash as a base bag (one effect)
+  const base = STRAINS[strainId];
+  // try to merge with identical existing
+  const sig = strainId + "|" + base.baseEffect;
+  const existing = state.stash.find(x=>x.sig===sig);
+  if (existing) existing.qty++;
+  else {
+    state.stash.push({
+      id: "s_"+Date.now()+Math.random().toString(36).slice(2,5),
+      sig,
+      name: base.name,
+      baseStrain: strainId,
+      effects: [base.baseEffect],
+      qty:1,
+      value: Math.round(base.baseValue * EFFECTS[base.baseEffect].mult),
+    });
+  }
+  if (!silent) toast("Bagged "+base.name,"good");
+  return true;
+}
+
+/* ---------- Mix flow ---------- */
+
+function startMixFromStash(stashItem) {
+  if (stashItem.qty < 1) return;
+  // pull one bag out as the base for mixing
+  stashItem.qty--;
+  if (stashItem.qty<=0) state.stash = state.stash.filter(x=>x!==stashItem);
+  currentMix = {
+    baseStrain: stashItem.baseStrain,
+    effects: new Set(stashItem.effects),
+    addsApplied: [],
+    spent: 0,
+  };
+  renderLab();
+  toast("Loaded "+stashItem.name+" into the lab","good");
+}
+
+function calcMixValue() {
+  if (!currentMix) return 0;
+  const base = STRAINS[currentMix.baseStrain].baseValue;
+  let mult = 1;
+  for (const e of currentMix.effects) mult *= EFFECTS[e].mult;
+  return Math.round(base * mult);
+}
+
+function applyAdditive(addId) {
+  const a = ADDITIVES[addId];
+  if (!a || !currentMix) return;
+  if (state.additives[addId] <= 0) {
+    // try to buy on the spot
+    if (state.cash < a.cost) return toast("Need "+fmt$(a.cost),"bad");
+    state.cash -= a.cost;
+    state.additives[addId] = (state.additives[addId]||0)+1;
+  }
+  state.additives[addId]--;
+  // Effect transformation: small chance to mutate an existing effect into "zombifying" if 4+ effects already
+  const before = new Set(currentMix.effects);
+  currentMix.effects.add(a.add);
+  // bonus mutation: 3+ mismatches stack zombie
+  if (currentMix.addsApplied.length >= 3 && Math.random() < 0.18) {
+    currentMix.effects.add("zombifying");
+  }
+  // cap effects at 8
+  if (currentMix.effects.size > 8) {
+    // remove the oldest non-newly-added to keep it interesting
+    const arr = [...currentMix.effects];
+    const drop = arr.find(e=>before.has(e));
+    if (drop) currentMix.effects.delete(drop);
+  }
+  currentMix.addsApplied.push(addId);
+  renderLab();
+}
+
+function undoLastAdd() {
+  if (!currentMix || currentMix.addsApplied.length===0) return;
+  // simple undo: remove last applied effect if it still exists (and isn't from base)
+  const last = currentMix.addsApplied.pop();
+  const baseEff = STRAINS[currentMix.baseStrain].baseEffect;
+  const lastEff = ADDITIVES[last].add;
+  if (lastEff !== baseEff) currentMix.effects.delete(lastEff);
+  // refund half
+  state.additives[last] = (state.additives[last]||0)+1; // give the additive back
+  renderLab();
+}
+
+function clearMix() {
+  if (!currentMix) return;
+  // return base bag back to stash
+  const baseEff = STRAINS[currentMix.baseStrain].baseEffect;
+  const sig = currentMix.baseStrain + "|" + baseEff;
+  const existing = state.stash.find(x=>x.sig===sig);
+  if (existing) existing.qty++;
+  else state.stash.push({
+    id:"s_"+Date.now(), sig,
+    name: STRAINS[currentMix.baseStrain].name,
+    baseStrain: currentMix.baseStrain,
+    effects: [baseEff],
+    qty:1,
+    value: Math.round(STRAINS[currentMix.baseStrain].baseValue * EFFECTS[baseEff].mult),
+  });
+  // refund any unapplied additives consumed? we already consumed; no refund here
+  currentMix = null;
+  renderLab();
+}
+
+function finalizeMix() {
+  if (!currentMix) return;
+  if (bagCount() >= storageCap()) return toast("Storage full","bad");
+  const value = calcMixValue();
+  const effects = [...currentMix.effects];
+  const sig = currentMix.baseStrain + "|" + effects.slice().sort().join(",");
+  const existing = state.stash.find(x=>x.sig===sig);
+  const name = generateMixName(currentMix.baseStrain, effects);
+  if (existing) existing.qty++;
+  else state.stash.push({
+    id:"s_"+Date.now(), sig, name,
+    baseStrain: currentMix.baseStrain,
+    effects,
+    qty:1,
+    value,
+  });
+  state.stats.mixed++;
+  toast("Cooked "+name+" — "+fmt$(value),"good");
+  currentMix = null;
+  renderLab();
+  renderHud();
+  save();
+}
+
+function generateMixName(strainId, effects) {
+  const adj = effects.length>0 ? EFFECTS[effects[effects.length-1]].name.split(" ")[0] : "";
+  return adj ? adj+" "+STRAINS[strainId].name : STRAINS[strainId].name;
+}
+
+/* ---------- Customers / dealing ---------- */
+
+function spawnCustomer() {
+  // Construct a customer with 1-3 desired effects, budget tied to rep
+  const id = "c_"+Date.now()+Math.random().toString(36).slice(2,5);
+  const name = CUST_NAMES[Math.floor(Math.random()*CUST_NAMES.length)];
+  const numWants = 1 + (Math.random()<0.4?1:0) + (state.rep>5 && Math.random()<0.3?1:0);
+  const allEff = Object.keys(EFFECTS).filter(e=>e!=="toxic" && e!=="zombifying");
+  const wants = [];
+  while (wants.length < numWants) {
+    const pick = allEff[Math.floor(Math.random()*allEff.length)];
+    if (!wants.includes(pick)) wants.push(pick);
+  }
+  const quote = CUST_QUOTES[wants[0]] || "Hook me up.";
+  const tipMult = 1 + Math.random()*0.4 + state.rep*0.02; // up to +40% + rep
+  const willingPerBag = 30 + Math.floor(Math.random()*40) + state.rep*3;
+  const wantsBags = 1 + Math.floor(Math.random()*3);
+  state.customers.push({
+    id, name, wants, quote, tipMult, willingPerBag, wantsBags,
+    spawned: Date.now(),
+    avatar: ["🧑","👨","👩","🧔","👵","🧓","🧑‍🎤","🧑‍💼","🧑‍🌾","🧑‍🍳"][Math.floor(Math.random()*10)],
+  });
+  if (document.querySelector("#view-deals.active")) renderCustomers();
+}
+
+function offerToCustomer(custId, stashItem) {
+  const c = state.customers.find(x=>x.id===custId);
+  if (!c || stashItem.qty<=0) return;
+  // Match score: how many of c.wants are present
+  const matched = c.wants.filter(w => stashItem.effects.includes(w)).length;
+  const matchRatio = matched / c.wants.length;
+  // Toxic = small chance of refusal
+  const hasToxic = stashItem.effects.includes("toxic");
+  if (hasToxic && Math.random() < 0.15) {
+    return modal({
+      title:c.name+" wrinkles their nose",
+      body:"\"Ugh, this tastes like gasoline. Hard pass.\"",
+      actions:[{label:"OK", cls:"primary"}],
+    });
+  }
+  // Price they will pay
+  const baseOffer = stashItem.value * (0.6 + matchRatio*0.6) * c.tipMult * priceMult();
+  const offer = Math.round(Math.min(baseOffer, c.willingPerBag * (1 + matchRatio*1.5)));
+  // Sell
+  stashItem.qty--;
+  if (stashItem.qty<=0) state.stash = state.stash.filter(x=>x!==stashItem);
+  state.cash += offer;
+  state.stats.sold++;
+  state.stats.earned += offer;
+  // Heat from sale (more for risky/strong product)
+  const heatGain = (3 + matched*1.2) * heatMult();
+  state.heat = Math.min(100, state.heat + heatGain);
+  // Rep
+  state.rep += matchRatio>0.6 ? 1 : 0;
+  // Customer: maybe wants more, maybe leaves
+  c.wantsBags--;
+  if (c.wantsBags<=0 || Math.random()<0.5) {
+    state.customers = state.customers.filter(x=>x.id!==custId);
+  }
+  toast(`Sold to ${c.name}: ${fmt$(offer)} ${matchRatio>0.6?"🔥":""}`, matchRatio>0.6?"good":"");
+  renderHud();
+  renderCustomers();
+  renderStash();
+  save();
+  // Heat raid trigger
+  if (state.heat >= 100) raid();
+}
+
+function declineCustomer(custId) {
+  state.customers = state.customers.filter(x=>x.id!==custId);
+  renderCustomers();
+}
+
+function hustle() {
+  // Advance time, attract heat, possibly spawn customer
+  state.minutes += 30; // half hour
+  state.heat = Math.min(100, state.heat + 1.5*heatMult());
+  if (Math.random() < 0.7) spawnCustomer();
+  else toast("Streets are quiet…","");
+  if (state.minutes >= 24*60) {
+    state.minutes -= 24*60;
+    state.day++;
+    onNewDay();
+  }
+  renderHud();
+  renderCustomers();
+}
+
+/* ---------- Shop ---------- */
+
+function buySeed(strainId, n=1) {
+  const s = STRAINS[strainId];
+  const cost = s.seedCost * n;
+  if (state.cash < cost) return toast("Not enough cash","bad");
+  state.cash -= cost;
+  state.seeds[strainId] = (state.seeds[strainId]||0)+n;
+  toast(`+${n} ${s.name} seed${n>1?"s":""}`,"good");
+  renderHud(); renderGrow(); save();
+}
+
+function buyAdditive(addId, n=1) {
+  const a = ADDITIVES[addId];
+  const cost = a.cost*n;
+  if (state.cash < cost) return toast("Not enough cash","bad");
+  state.cash -= cost;
+  state.additives[addId] = (state.additives[addId]||0)+n;
+  toast(`+${n} ${a.name}`,"good");
+  renderHud(); renderLab(); save();
+}
+
+function unlockStrain(strainId) {
+  const s = STRAINS[strainId];
+  if (state.unlocked[strainId]) return;
+  if (state.cash < (s.unlockCost||0)) return toast("Need "+fmt$(s.unlockCost),"bad");
+  state.cash -= s.unlockCost;
+  state.unlocked[strainId] = true;
+  toast("Unlocked "+s.name,"good");
+  renderAll(); save();
+}
+
+function upgCost(u) { return Math.round(u.base * Math.pow(u.mult, u.get(state) - (u.id==="pots"?3:0))); }
+
+function buyUpgrade(uid) {
+  const u = UPGRADES[uid];
+  if (u.get(state) >= u.max) return toast("Maxed","warn");
+  const c = upgCost(u);
+  if (state.cash < c) return toast("Need "+fmt$(c),"bad");
+  state.cash -= c;
+  u.apply(state);
+  // pots: also increase plot count
+  if (uid==="pots") state.plots.push({ strain:null, planted:0, doneAt:0, harvested:false });
+  toast("Upgraded: "+u.name,"good");
+  renderAll(); save();
+}
+
+function hireCrew(cid) {
+  const c = CREW[cid];
+  if (state.crew[cid] >= c.max) return toast("Max hired","warn");
+  if (state.cash < c.cost) return toast("Need "+fmt$(c.cost),"bad");
+  state.cash -= c.cost;
+  state.crew[cid]++;
+  toast("Hired "+c.name,"good");
+  renderAll(); save();
+}
+
+/* ---------- Render ---------- */
+
+function renderHud() {
+  $("#hudCash").textContent = Math.floor(state.cash).toLocaleString();
+  $("#hudRep").textContent = state.rep;
+  $("#hudDay").textContent = "Day "+state.day;
+  $("#hudTime").textContent = timeStr();
+  $("#hudHeat").style.width = Math.max(0,Math.min(100,state.heat)) + "%";
+}
+
+function renderPlots() {
+  const root = $("#plots");
+  if (!root) return;
+  // only re-render if plot count or readiness state changed -> simpler: rebuild
+  const html = state.plots.map((p, i)=>{
+    if (!p.strain) {
+      return `<div class="plot empty" data-plot="${i}">
+        <div class="small">+ Plant</div>
+      </div>`;
+    }
+    const s = STRAINS[p.strain];
+    const total = s.growSec*1000*growMult();
+    const left = Math.max(0, p.doneAt - Date.now());
+    const pct = Math.min(100, 100*(1 - left/total));
+    const ready = left<=0;
+    return `<div class="plot ${ready?"ready":""}" data-plot="${i}">
+      <div class="name">${s.name}</div>
+      <div class="plant" style="font-size:${ready?52:32+pct/4}px;">${s.emoji}</div>
+      <div class="progress"><i style="width:${pct}%"></i></div>
+    </div>`;
+  }).join("");
+  if (root._html !== html) {
+    root.innerHTML = html;
+    root._html = html;
+    root.querySelectorAll(".plot").forEach(el=>{
+      el.addEventListener("click", ()=>{
+        const i = +el.dataset.plot;
+        const p = state.plots[i];
+        if (!p.strain) openPlantModal(i);
+        else if (Date.now() >= p.doneAt) harvestPlot(i);
+        else toast("Growing… "+Math.ceil((p.doneAt-Date.now())/1000)+"s","");
+      });
+    });
+  } else {
+    // Update progress widths in place to avoid flicker
+    root.querySelectorAll(".plot").forEach((el,i)=>{
+      const p = state.plots[i];
+      if (!p || !p.strain) return;
+      const s = STRAINS[p.strain];
+      const total = s.growSec*1000*growMult();
+      const left = Math.max(0, p.doneAt - Date.now());
+      const pct = Math.min(100, 100*(1-left/total));
+      const ready = left<=0;
+      const bar = el.querySelector(".progress > i");
+      if (bar) bar.style.width = pct+"%";
+      el.classList.toggle("ready", ready);
+    });
+  }
+}
+
+function openPlantModal(plotIdx) {
+  const opts = Object.values(STRAINS).filter(s=>state.unlocked[s.id]).map(s=>{
+    const have = state.seeds[s.id]||0;
+    return `<button class="btn full" data-strain="${s.id}" style="justify-content:space-between; margin-bottom:6px;">
+      <span>${s.emoji} ${s.name}</span>
+      <span class="small">${have>0 ? have+" seeds" : fmt$(s.seedCost)+" / seed"}</span>
+    </button>`;
+  }).join("");
+  modal({
+    title:"Plant in pot #"+(plotIdx+1),
+    body:"Choose a strain to plant. If you have no seeds, one is bought automatically.",
+    extraHTML: opts || "<div class='small'>No strains unlocked.</div>",
+    actions:[{label:"Cancel"}],
+  });
+  // wire after open
+  setTimeout(()=>{
+    $$("#modalExtra [data-strain]").forEach(b=>{
+      b.addEventListener("click", ()=>{
+        plantSeed(b.dataset.strain, plotIdx);
+        closeModal();
+      });
+    });
+  }, 0);
+}
+
+function renderSeedShop() {
+  const root = $("#seedShop");
+  root.innerHTML = Object.values(STRAINS).filter(s=>state.unlocked[s.id]).map(s=>{
+    const have = state.seeds[s.id]||0;
+    return `<div class="card">
+      <div class="row" style="justify-content:space-between;">
+        <div>
+          <div class="title">${s.emoji} ${s.name}</div>
+          <div class="sub">${s.growSec}s · base ${fmt$(s.baseValue)} · ${EFFECTS[s.baseEffect].name}</div>
+        </div>
+        <div class="right small">x${have}</div>
+      </div>
+      <div class="row" style="gap:6px; margin-top:10px;">
+        <button class="btn sm" data-buy="${s.id}" data-n="1">Buy 1 (${fmt$(s.seedCost)})</button>
+        <button class="btn sm" data-buy="${s.id}" data-n="5">Buy 5 (${fmt$(s.seedCost*5)})</button>
+      </div>
+    </div>`;
+  }).join("");
+  root.querySelectorAll("[data-buy]").forEach(b=>{
+    b.addEventListener("click", ()=>buySeed(b.dataset.buy, +b.dataset.n));
+  });
+}
+
+function renderRaw() {
+  const root = $("#rawList");
+  const items = Object.entries(state.raw).filter(([_,n])=>n>0);
+  if (items.length===0) {
+    root.innerHTML = `<div class="small">No raw buds yet. Harvest a plant.</div>`;
+    return;
+  }
+  root.innerHTML = items.map(([sid,n])=>{
+    const s = STRAINS[sid];
+    return `<div class="row" style="justify-content:space-between; padding:6px 0; border-top:1px solid var(--line);">
+      <div>${s.emoji} <strong>${s.name}</strong> <span class="small">x${n}</span></div>
+      <div class="row" style="gap:6px;">
+        <button class="btn sm" data-bag="${sid}" data-n="1">Bag 1</button>
+        <button class="btn sm" data-bag="${sid}" data-n="999">Bag All</button>
+      </div>
+    </div>`;
+  }).join("");
+  root.querySelectorAll("[data-bag]").forEach(b=>{
+    b.addEventListener("click", ()=>{
+      const id = b.dataset.bag, n = +b.dataset.n;
+      let did = 0;
+      for (let i=0;i<n;i++) if (bagOne(id, i>0)) did++;
+      if (did===0) toast("Storage full","bad");
+      renderAll(); save();
+    });
+  });
+}
+
+function renderGrow() {
+  renderPlots();
+  renderSeedShop();
+  renderRaw();
+}
+
+function renderLab() {
+  // Mix stage
+  if (currentMix) {
+    $("#mixTitle").textContent = STRAINS[currentMix.baseStrain].name + " (mixing)";
+    $("#mixSub").textContent = "Add additives below. Each effect multiplies value.";
+    $("#mixValue").textContent = fmt$(calcMixValue());
+    $("#mixEffects").innerHTML = [...currentMix.effects].map(e=>`<span class="chip">${EFFECTS[e].name}</span>`).join("") || `<span class="small">No effects</span>`;
+    $("#btnUndoAdd").disabled = currentMix.addsApplied.length===0;
+    $("#btnClearMix").disabled = false;
+    $("#btnFinishMix").disabled = false;
+  } else {
+    $("#mixTitle").textContent = "Pick a base";
+    $("#mixSub").textContent = "Tap a bag below to load it into the lab.";
+    $("#mixValue").textContent = "$0";
+    $("#mixEffects").innerHTML = "";
+    $("#btnUndoAdd").disabled = true;
+    $("#btnClearMix").disabled = true;
+    $("#btnFinishMix").disabled = true;
+  }
+
+  // Base list = items in stash that are single-effect (or any, your choice — allow all)
+  const root = $("#baseList");
+  const usable = state.stash;
+  if (usable.length===0) {
+    root.innerHTML = `<div class="empty-msg">No bagged product. Bag harvested buds first.</div>`;
+  } else {
+    root.innerHTML = usable.map((it,idx)=>{
+      const s = STRAINS[it.baseStrain];
+      return `<div class="card" data-base-idx="${idx}">
+        <div class="row" style="justify-content:space-between;">
+          <div>
+            <div class="title">${s.emoji} ${it.name}</div>
+            <div class="sub">x${it.qty} · ${fmt$(it.value)}/bag</div>
+          </div>
+        </div>
+        <div class="effects">${it.effects.map(e=>`<span class="chip">${EFFECTS[e].name}</span>`).join("")}</div>
+        <button class="btn sm primary" style="margin-top:8px;" data-load="${idx}">Load 1 into Lab</button>
+      </div>`;
+    }).join("");
+    root.querySelectorAll("[data-load]").forEach(b=>{
+      b.addEventListener("click", ()=>{
+        const it = state.stash[+b.dataset.load];
+        if (!it) return;
+        if (currentMix) return toast("Finalize current mix first","warn");
+        startMixFromStash(it);
+      });
+    });
+  }
+
+  // Additives
+  const ar = $("#addList");
+  ar.innerHTML = Object.values(ADDITIVES).map(a=>{
+    const have = state.additives[a.id]||0;
+    return `<button class="add-btn" data-add="${a.id}" ${currentMix?"":"disabled"}>
+      <span class="em">${a.emoji}</span>
+      <span>${a.name}</span>
+      <span class="price">${have>0 ? "x"+have : fmt$(a.cost)}</span>
+      <span class="small" style="color:#9ad7ad;">${EFFECTS[a.add].name}</span>
+    </button>`;
+  }).join("");
+  ar.querySelectorAll("[data-add]").forEach(b=>{
+    b.addEventListener("click", ()=>applyAdditive(b.dataset.add));
+  });
+
+  renderStash();
+}
+
+function renderStash() {
+  const root = $("#stashList");
+  if (!root) return;
+  if (state.stash.length===0) {
+    root.innerHTML = `<div class="empty-msg">Stash empty. Mix or bag product to fill it.</div>`;
+    return;
+  }
+  root.innerHTML = state.stash.map((it,idx)=>{
+    const s = STRAINS[it.baseStrain];
+    return `<div class="card" style="margin-bottom:8px;">
+      <div class="row" style="justify-content:space-between;">
+        <div>
+          <div class="title">${s.emoji} ${it.name}</div>
+          <div class="sub">x${it.qty} · ${fmt$(it.value)}/bag · ${it.effects.length} effect${it.effects.length===1?"":"s"}</div>
+        </div>
+      </div>
+      <div class="effects">${it.effects.map(e=>`<span class="chip">${EFFECTS[e].name}</span>`).join("")}</div>
+    </div>`;
+  }).join("");
+}
+
+function renderCustomers() {
+  const root = $("#customersList");
+  if (state.customers.length===0) {
+    root.innerHTML = `<div class="empty-msg">No customers waiting. Hit the block to find some.</div>`;
+    return;
+  }
+  root.innerHTML = state.customers.map(c=>{
+    return `<div class="customer">
+      <div class="avatar">${c.avatar}</div>
+      <div class="body">
+        <div class="row" style="justify-content:space-between;">
+          <div class="name">${c.name} <span class="small">· wants ${c.wantsBags} bag${c.wantsBags>1?"s":""}</span></div>
+        </div>
+        <div class="quote">“${c.quote}”</div>
+        <div class="effects" style="margin-top:6px;">
+          ${c.wants.map(w=>`<span class="chip req">${EFFECTS[w].name}</span>`).join("")}
+        </div>
+        <div class="actions">
+          ${state.stash.map((it,i)=>{
+            const matched = c.wants.filter(w=>it.effects.includes(w)).length;
+            const cls = matched===c.wants.length ? "primary" : (matched>0?"":"ghost");
+            return `<button class="btn sm ${cls}" data-cust="${c.id}" data-stash="${i}">${it.name} (${fmt$(it.value)})</button>`;
+          }).join("") || "<span class='small'>No stash to offer.</span>"}
+          <button class="btn sm bad" data-decline="${c.id}">Pass</button>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+  root.querySelectorAll("[data-cust]").forEach(b=>{
+    b.addEventListener("click", ()=>{
+      const it = state.stash[+b.dataset.stash];
+      if (it) offerToCustomer(b.dataset.cust, it);
+    });
+  });
+  root.querySelectorAll("[data-decline]").forEach(b=>{
+    b.addEventListener("click", ()=>declineCustomer(b.dataset.decline));
+  });
+}
+
+function renderShop() {
+  // Upgrades
+  const u = $("#upgradesList");
+  u.innerHTML = Object.values(UPGRADES).map(up=>{
+    const cur = up.get(state);
+    const max = cur >= up.max;
+    const c = upgCost(up);
+    return `<div class="card">
+      <div class="title">${up.name}</div>
+      <div class="sub">${up.desc} · Lv ${cur}/${up.max}</div>
+      <button class="btn sm primary" style="margin-top:8px; width:100%;"
+        ${max?"disabled":""} data-upg="${up.id}">${max?"Maxed":"Buy "+fmt$(c)}</button>
+    </div>`;
+  }).join("");
+  u.querySelectorAll("[data-upg]").forEach(b=>{
+    b.addEventListener("click", ()=>buyUpgrade(b.dataset.upg));
+  });
+
+  // Strain unlocks
+  const ss = $("#strainShop");
+  ss.innerHTML = Object.values(STRAINS).filter(s=>!s.unlocked).map(s=>{
+    const got = state.unlocked[s.id];
+    return `<div class="card">
+      <div class="title">${s.emoji} ${s.name}</div>
+      <div class="sub">Base ${fmt$(s.baseValue)} · ${EFFECTS[s.baseEffect].name}</div>
+      <button class="btn sm primary" style="margin-top:8px; width:100%;"
+        ${got?"disabled":""} data-unlock="${s.id}">${got?"Unlocked":"Unlock "+fmt$(s.unlockCost)}</button>
+    </div>`;
+  }).join("") || `<div class="small">All strains unlocked.</div>`;
+  ss.querySelectorAll("[data-unlock]").forEach(b=>{
+    b.addEventListener("click", ()=>unlockStrain(b.dataset.unlock));
+  });
+
+  // Additive shop (compact)
+  // appended to upgrade panel as a separate group
+  // Crew
+  const cr = $("#crewList");
+  cr.innerHTML = Object.values(CREW).map(c=>{
+    const have = state.crew[c.id];
+    return `<div class="card">
+      <div class="title">${c.emoji} ${c.name} <span class="small">x${have}/${c.max}</span></div>
+      <div class="sub">${c.desc}</div>
+      <button class="btn sm primary" style="margin-top:8px; width:100%;"
+        ${have>=c.max?"disabled":""} data-crew="${c.id}">${have>=c.max?"Max hired":"Hire "+fmt$(c.cost)}</button>
+    </div>`;
+  }).join("");
+  cr.querySelectorAll("[data-crew]").forEach(b=>{
+    b.addEventListener("click", ()=>hireCrew(b.dataset.crew));
+  });
+}
+
+function renderStats() {
+  const cap = storageCap();
+  const items = [
+    { l:"Cash",      v: fmt$(state.cash) },
+    { l:"Lifetime $",v: fmt$(state.stats.earned) },
+    { l:"Bags Sold", v: state.stats.sold },
+    { l:"Reputation",v: state.rep },
+    { l:"Storage",   v: bagCount()+" / "+cap },
+    { l:"Plots",     v: state.plots.length },
+    { l:"Crew",      v: Object.values(state.crew).reduce((a,b)=>a+b,0) },
+    { l:"Raids",     v: state.stats.raids },
+    { l:"Day",       v: state.day },
+    { l:"Heat",      v: Math.round(state.heat)+"%" },
+  ];
+  $("#statsGrid").innerHTML = items.map(i=>`
+    <div class="stat"><div class="l">${i.l}</div><div class="v">${i.v}</div></div>
+  `).join("");
+}
+
+function renderAll() {
+  renderHud();
+  renderGrow();
+  renderLab();
+  renderCustomers();
+  renderShop();
+  renderStats();
+}
+
+/* ---------- Tabs ---------- */
+
+function showTab(name) {
+  $$(".view").forEach(v=>v.classList.toggle("active", v.id === "view-"+name));
+  $$(".tab").forEach(t=>t.classList.toggle("active", t.dataset.tab === name));
+}
+
+/* ---------- Wire UI ---------- */
+
+function wire() {
+  $$("#tabs .tab").forEach(t=>{
+    t.addEventListener("click", ()=>showTab(t.dataset.tab));
+  });
+  $("#btnUndoAdd").addEventListener("click", undoLastAdd);
+  $("#btnClearMix").addEventListener("click", clearMix);
+  $("#btnFinishMix").addEventListener("click", finalizeMix);
+  $("#btnHustle").addEventListener("click", hustle);
+  $("#btnSaveNow").addEventListener("click", ()=>{ save(); toast("Saved","good"); });
+  $("#btnSleep").addEventListener("click", sleepUntilMorning);
+  $("#btnReset").addEventListener("click", ()=>{
+    modal({
+      title:"Reset everything?",
+      body:"This wipes your save permanently.",
+      actions:[
+        { label:"Cancel" },
+        { label:"Reset", cls:"bad", onClick:()=>{ localStorage.removeItem(SAVE_KEY); location.reload(); } },
+      ],
+    });
+  });
+  // Splash buttons
+  $("#btnNew").addEventListener("click", ()=>{
+    if (load()) {
+      modal({
+        title:"Existing save detected",
+        body:"Starting a new game will overwrite it.",
+        actions:[
+          { label:"Cancel" },
+          { label:"New Game", cls:"bad", onClick:()=>{ localStorage.removeItem(SAVE_KEY); state = freshState(); enterGame(); } },
+        ],
+      });
+    } else {
+      state = freshState();
+      enterGame();
+    }
+  });
+  $("#btnContinue").addEventListener("click", ()=>{
+    if (load()) enterGame();
+    else toast("No save found","bad");
+  });
+  $("#btnHowTo").addEventListener("click", ()=>{
+    modal({
+      title:"How to Play",
+      body:"",
+      extraHTML: `<ol style="padding-left:1.1em; line-height:1.5; font-size:13px;">
+        <li><strong>Grow</strong>: tap a pot, plant a seed. Wait for the plant to glow ✨, tap to harvest.</li>
+        <li><strong>Bag</strong>: convert raw buds into bags from the Grow tab.</li>
+        <li><strong>Lab</strong>: load a bag, add additives. Each effect multiplies the bag's price.</li>
+        <li><strong>Deals</strong>: customers want certain effects. Match them for the biggest tips.</li>
+        <li><strong>Heat</strong>: every sale raises heat. Hit 100% and you get raided.</li>
+        <li><strong>Shop</strong>: buy more pots, faster grows, and crew to automate the empire.</li>
+      </ol>`,
+      actions:[{label:"Got it", cls:"primary"}],
+    });
+  });
+}
+
+function sleepUntilMorning() {
+  // jump to 08:00 next day
+  const target = state.minutes < 8*60 ? 8*60 : (24*60 + 8*60);
+  const skip = (target - state.minutes);
+  // Apply skip in seconds-equivalent (1 game min = 1 sec)
+  const ms = skip * 1000;
+  // Fast-forward plants
+  for (const p of state.plots) {
+    if (p.strain) p.doneAt = Math.max(0, p.doneAt - ms*0.5); // sleep gives partial passage
+  }
+  state.minutes = target % (24*60);
+  if (target >= 24*60) { state.day++; onNewDay(); }
+  state.heat = Math.max(0, state.heat - 12);
+  toast("Slept. Heat cooled.","good");
+  renderAll(); save();
+}
+
+/* ---------- Boot ---------- */
+
+function enterGame() {
+  $("#splash").classList.add("hidden");
+  $("#app").classList.remove("hidden");
+  state.lastTick = Date.now();
+  renderAll();
+  if (tickHandle) clearInterval(tickHandle);
+  tickHandle = setInterval(tick, 250);
+  // Periodic save
+  setInterval(save, 5000);
+}
+
+function boot() {
+  wire();
+  // If save exists, hint Continue is enabled, otherwise gray it out
+  try {
+    if (!localStorage.getItem(SAVE_KEY)) $("#btnContinue").disabled = true;
+  } catch(e){}
+}
+
+document.addEventListener("DOMContentLoaded", boot);
+
+/* Block iOS bounce-rubber-band on body, allow scroll inside .view */
+document.addEventListener("touchmove", (e)=>{
+  // Allow if target is inside a scrollable .view
+  let el = e.target;
+  while (el) {
+    if (el.classList && el.classList.contains("view")) return;
+    if (el.classList && el.classList.contains("modal")) return;
+    el = el.parentElement;
+  }
+  e.preventDefault();
+}, { passive:false });
+
+/* Service worker (best-effort, optional) */
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
